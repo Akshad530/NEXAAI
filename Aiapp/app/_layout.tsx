@@ -2,11 +2,11 @@
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Drawer } from 'expo-router/drawer';
 import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import HistoryChatsDrawer from '@/HistoryChatsDrawer';
-import { ChatProvider } from '@/state/ChatProvider';
+import HistoryChatsDrawer from '../src/HistoryChatsDrawer';
+import { ChatProvider } from '../src/state/ChatProvider';
 import React, { useState, useEffect } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
-import AnimatedSplashScreen from '@/components/AnimatedSplashScreen';
+import AnimatedSplashScreen from '../src/components/AnimatedSplashScreen';
 
 // Keep the splash screen visible while we fetch resources
 SplashScreen.preventAutoHideAsync();

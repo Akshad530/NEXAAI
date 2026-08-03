@@ -7,15 +7,11 @@ import {
   TouchableOpacity,
   SafeAreaView,
 } from 'react-native';
-import { DrawerNavigationProp } from '@react-navigation/drawer';
+import { DrawerContentComponentProps } from '@react-navigation/drawer';
 import { Feather } from '@expo/vector-icons';
 import { useChat } from '@/state/ChatProvider';
 
-type Props = {
-  navigation: DrawerNavigationProp<any>;
-};
-
-export default function HistoryChatsDrawer({ navigation }: Props) {
+export default function HistoryChatsDrawer({ navigation }: DrawerContentComponentProps) {
   const { chats, startNewChat } = useChat();
 
   const handleNewChat = () => {
