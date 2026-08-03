@@ -4,6 +4,12 @@ import { Drawer } from 'expo-router/drawer';
 import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import HistoryChatsDrawer from '@/HistoryChatsDrawer';
 import { ChatProvider } from '@/state/ChatProvider';
+import React, { useState, useEffect } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
+import AnimatedSplashScreen from '@/components/AnimatedSplashScreen';
+
+// Keep the splash screen visible while we fetch resources
+SplashScreen.preventAutoHideAsync();
 
 const appTheme = {
   ...DefaultTheme,
@@ -16,8 +22,22 @@ const appTheme = {
 };
 
 export default function RootLayout() {
+  const [isSplashFinished, setIsSplashFinished] = useState(false);
+  const [appReady, setAppReady] = useState(false);
+
+  useEffect(() => {
+    // Hide the native splash screen once our animated one is mounted
+    setAppReady(true);
+    SplashScreen.hideAsync();
+  }, []);
+
+  if (!appReady) return null;
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      {!isSplashFinished && (
+        <AnimatedSplashScreen onFinish={() => setIsSplashFinished(true)} />
+      )}
       <ThemeProvider value={appTheme}>
         <ChatProvider>
           <Drawer
