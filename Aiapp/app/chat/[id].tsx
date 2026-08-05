@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   ScrollView,
   Animated,
-  Easing,
 } from 'react-native';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { DrawerActions } from '@react-navigation/native';
@@ -18,6 +17,7 @@ import ChatInput from '@/components/app/ChatInput';
 import NexaLogo from '@/components/app/NexaLogo';
 import ChatMessageBubble from '@/components/app/ChatMessageBubble';
 import SunburstIcon from '@/components/app/SunburstIcon';
+import ThinkingIndicator from '@/components/app/ThinkingIndicator';
 import { useChat } from '@/state/ChatProvider';
 
 export default function ChatScreen() {
@@ -73,46 +73,6 @@ export default function ChatScreen() {
     } finally {
       setAiLoading(false);
     }
-  };
-
-  const BlurryLoader = () => {
-    const pulseAnim = useRef(new Animated.Value(0.5)).current;
-    const dotsAnim = useRef(new Animated.Value(0)).current;
-    const [dots, setDots] = useState('');
-
-    useEffect(() => {
-      const loop = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, { toValue: 1, duration: 800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-          Animated.timing(pulseAnim, { toValue: 0.5, duration: 800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        ])
-      );
-      loop.start();
-
-      const dotsLoop = Animated.loop(
-        Animated.timing(dotsAnim, { toValue: 3, duration: 1200, easing: Easing.linear, useNativeDriver: false })
-      );
-      dotsLoop.start();
-
-      const listenerId = dotsAnim.addListener(({ value }) => {
-        setDots('.'.repeat(Math.floor(value % 4)));
-      });
-
-      return () => {
-        loop.stop();
-        dotsLoop.stop();
-        dotsAnim.removeListener(listenerId);
-      };
-    }, [pulseAnim, dotsAnim]);
-
-    return (
-      <View style={styles.orbLoaderRow}>
-        <Animated.View style={{ opacity: pulseAnim, transform: [{ scale: pulseAnim }] }}>
-          <SunburstIcon size={24} />
-        </Animated.View>
-        <Text style={styles.thinkingText}>Thinking{dots}</Text>
-      </View>
-    );
   };
 
   if (initialLoading) {
@@ -181,14 +141,14 @@ export default function ChatScreen() {
 
         {/* Messages */}
         {chat.messages.length > 0 && chat.messages.map(message => (
-          <ChatMessageBubble key={message.id} message={message} />
+          <ChatMessageBubble key={message.id} message={message} onFollowUpPress={handleSend} />
         ))}
 
         {/* AI Loading State */}
         {aiLoading && (
           <View style={styles.aiLoadingRow}>
             <View style={styles.aiLoadingBubble}>
-              <BlurryLoader />
+              <ThinkingIndicator />
             </View>
           </View>
         )}
@@ -266,20 +226,6 @@ const styles = StyleSheet.create({
   },
   inputWrap: {
     paddingBottom: 4,
-  },
-  loaderLogo: {
-    width: 24,
-    height: 24,
-  },
-  orbLoaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  thinkingText: {
-    color: 'rgba(0,0,0,0.55)',
-    fontSize: 13,
-    fontWeight: '500',
   },
   aiLoadingRow: {
     alignItems: 'flex-start',

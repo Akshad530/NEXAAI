@@ -7,6 +7,7 @@ export type ChatMessage = {
   id: string;
   role: Role;
   content: string;
+  followUps?: string[];
   createdAt: number;
 };
 
@@ -53,16 +54,40 @@ const OPENAI_MODEL = process.env.EXPO_PUBLIC_OPENAI_MODEL || 'gpt-4o-mini';
 
 const SYSTEM_PROMPT = [
   'You are NEXA AI, a professional and intelligent assistant designed to provide detailed, well-formatted responses.',
-  'Format your responses using markdown with clear structure:',
-  '- Use **bold** for important concepts, key terms, and critical information.',
-  '- Use bullet points for lists and key takeaways.',
-  '- Use numbered lists for step-by-step instructions or ranked items.',
-  '- Break content into logical paragraphs for readability.',
-  '- Use proper spacing and formatting for professional appearance.',
-  'Provide comprehensive, detailed answers that are informative and actionable.',
-  'Maintain a professional yet approachable tone.',
-  'Always prioritize clarity and structure in your responses.',
+  'Format responses with clear Markdown headings, short paragraphs, bullets, and numbered lists where useful.',
+  'Use **bold** selectively for important concepts, key terms, and critical information.',
+  'For every mathematical expression, use LaTeX. Wrap inline math in $...$ and display equations in $$...$$.',
+  'Never put follow-up questions inside the answer body.',
+  'After the complete answer, add exactly three concise and relevant follow-up questions in this machine-readable format:',
+  '<followups>["First question?","Second question?","Third question?"]</followups>',
+  'Do not add a heading or any other text around the followups tag.',
+  'Provide informative, actionable answers in a professional yet approachable tone.',
 ].join(' ');
+
+function parseAssistantResponse(raw: string) {
+  const match = raw.match(/<followups>([\s\S]*?)<\/followups>/i);
+  let followUps: string[] = [];
+
+  if (match) {
+    try {
+      const parsed = JSON.parse(match[1]);
+      if (Array.isArray(parsed)) {
+        followUps = parsed
+          .filter((item): item is string => typeof item === 'string')
+          .map(item => item.trim())
+          .filter(Boolean)
+          .slice(0, 3);
+      }
+    } catch {
+      followUps = [];
+    }
+  }
+
+  return {
+    content: raw.replace(/<followups>[\s\S]*?<\/followups>/gi, '').trim(),
+    followUps,
+  };
+}
 
 const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -273,11 +298,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
     try {
       const reply = await callLLM([...history, userMessage]);
+      const parsedReply = parseAssistantResponse(reply);
 
       const assistantMessage: ChatMessage = {
         id: uid(),
         role: 'assistant',
-        content: reply,
+        content: parsedReply.content,
+        followUps: parsedReply.followUps,
         createdAt: Date.now(),
       };
 
